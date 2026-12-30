@@ -1,0 +1,18 @@
+[project]
+name = "smart-waste-segregation"
+version = "0.1.0"
+description = "Machine Learning-Driven Smart Waste Segregation and Recycling Management System"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "W"]
+ignore = ["E501", "B008", "B027"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"

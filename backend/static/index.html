@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Waste Segregation Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      justify-content: space-between; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, a.btn {
+      appearance: none; border: 1px solid var(--border); background: var(--card);
+      color: var(--text); padding: 9px 14px; border-radius: 8px; font-weight: 600;
+      font-size: 0.875rem; cursor: pointer; text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover, a.btn:hover { background: #273549; border-color: #475569; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #052e16; }
+    button.primary:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .notice {
+      background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd; border-radius: 10px; padding: 10px 14px; font-size: 0.875rem;
+      margin-bottom: 16px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .notice.warn {
+      background: rgba(245, 158, 11, 0.10); border-color: rgba(245, 158, 11, 0.35); color: #fde68a;
+    }
+    .grid-4 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.9rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .bin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .badge {
+      padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .badge.warning { background: rgba(245, 158, 11, 0.20); color: #fcd34d; }
+    .badge.full { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .progress-track {
+      height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .bar-row { display: grid; grid-template-columns: 112px 1fr 42px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 0.87rem; }
+    .bar-label { color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { height: 12px; background: #0f172a; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--blue); border-radius: 6px; transition: width 0.3s ease; }
+    .bar-fill.bin { background: var(--accent); }
+    .bar-count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    select, input[type="text"] {
+      background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      padding: 7px 10px; border-radius: 7px; font-size: 0.87rem;
+    }
+    label.check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.87rem; color: #cbd5e1; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    td.num { font-variant-numeric: tabular-nums; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 600;
+      background: #0f172a; border: 1px solid var(--border);
+    }
+    .pill.reject { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .pill.wet { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .pill.dry { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+    .pill.special_care { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.45); }
+    .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .toast { margin-top: 10px; font-size: 0.85rem; color: #6ee7b7; min-height: 1.2em; }
+    .toast.err { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Smart Waste Segregation Dashboard</h1>
+        <p class="subtitle">3-frame averaged classification · confidence threshold 0.70 → reject</p>
+      </div>
+      <div class="actions">
+        <button id="simBtn" class="primary">Simulate 1 Item</button>
+        <button id="refreshBtn">Refresh</button>
+        <a class="btn" href="/docs" target="_blank" rel="noopener">API Docs</a>
+      </div>
+    </header>
+
+    <div id="sanitaryBanner" class="notice">
+      <span>Sanitary waste is not handled by the camera and must be disposed of separately.</span>
+      <span id="statusText">Connecting…</span>
+    </div>
+    <div id="ephemeralBanner" class="notice warn" style="display:none;">
+      <span>Demo mode on Vercel uses temporary <code>/tmp</code> SQLite storage (seeded on cold start). Set a Postgres <code>DATABASE_URL</code> for permanent persistence.</span>
+    </div>
+
+    <section class="grid-4">
+      <div class="card">
+        <div class="kpi-label">Total Items Sorted</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-sub">Logged events</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Reject Rate</div>
+        <div class="kpi-value" id="kpiReject">—</div>
+        <div class="kpi-sub" id="kpiRejectSub">Below 0.70 or "other"</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Avg Confidence</div>
+        <div class="kpi-value" id="kpiConf">—</div>
+        <div class="kpi-sub">3 frames averaged / item</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Corrections Logged</div>
+        <div class="kpi-value" id="kpiCorr">—</div>
+        <div class="kpi-sub" id="kpiMatch">Model match: N/A</div>
+      </div>
+    </section>
+
+    <h2 style="margin-bottom:10px;">Bin Fill Levels</h2>
+    <section id="binsGrid" class="grid-4"></section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Events by Bin</h2>
+        <div id="binChart"></div>
+      </div>
+      <div class="card">
+        <h2>Events by Predicted Class</h2>
+        <div id="classChart"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:18px;">
+      <h2>Recent Sorting Events</h2>
+      <div class="filters">
+        <select id="filterBin"><option value="">All bins</option></select>
+        <select id="filterClass"><option value="">All classes</option></select>
+        <label class="check"><input type="checkbox" id="filterRejected" /> Rejected only</label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Time (UTC)</th>
+              <th>Predicted</th>
+              <th>Confidence</th>
+              <th>Assigned Bin</th>
+              <th>Frames</th>
+              <th>Correction</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody">
+            <tr><td colspan="7" style="color:var(--muted);">Loading events…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Submit Label Correction</h2>
+      <form id="corrForm" class="form-row">
+        <select id="corrEventId" required></select>
+        <select id="corrClass" required></select>
+        <input type="text" id="corrNote" placeholder="Note (optional, e.g. foil wrapper)" style="min-width:220px;flex:1;" />
+        <button type="submit">Save Correction</button>
+      </form>
+      <div id="corrToast" class="toast"></div>
+    </section>
+  </div>
+
+  <script>
+    const state = { classes: [], bins: [], initializedFilters: false };
+
+    function fmtPct(v) { return (Number(v) * 100).toFixed(1) + "%"; }
+    function alertColor(alert) {
+      if (alert === "full") return "var(--red)";
+      if (alert === "warning") return "var(--amber)";
+      return "var(--accent)";
+    }
+
+    function renderBars(containerId, obj, isBin) {
+      const el = document.getElementById(containerId);
+      const entries = Object.entries(obj || {});
+      const maxVal = Math.max(1, ...entries.map(([, v]) => v));
+      el.innerHTML = entries.map(([k, v]) => `
+        <div class="bar-row">
+          <div class="bar-label" title="${k}">${k}</div>
+          <div class="bar-track">
+            <div class="bar-fill ${isBin ? "bin" : ""}" style="width:${(v / maxVal) * 100}%"></div>
+          </div>
+          <div class="bar-count">${v}</div>
+        </div>
+      `).join("");
+    }
+
+    function populateFilters(bins, classes) {
+      if (state.initializedFilters) return;
+      state.bins = bins;
+      state.classes = classes;
+      const fb = document.getElementById("filterBin");
+      const fc = document.getElementById("filterClass");
+      const cc = document.getElementById("corrClass");
+      bins.forEach(b => fb.insertAdjacentHTML("beforeend", `<option value="${b}">${b}</option>`));
+      classes.forEach(c => {
+        fc.insertAdjacentHTML("beforeend", `<option value="${c}">${c}</option>`);
+        cc.insertAdjacentHTML("beforeend", `<option value="${c}">${c}</option>`);
+      });
+      state.initializedFilters = true;
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/health");
+      const data = await res.json();
+      if (data.sanitary_waste_note) {
+        document.getElementById("sanitaryBanner").firstElementChild.textContent = data.sanitary_waste_note;
+      }
+      if (data.ephemeral_storage) {
+        document.getElementById("ephemeralBanner").style.display = "flex";
+      }
+      document.getElementById("statusText").textContent = "API Online";
+    }
+
+    async function loadStats() {
+      const res = await fetch("/stats");
+      if (!res.ok) throw new Error("Failed to load /stats");
+      const s = await res.json();
+
+      document.getElementById("kpiTotal").textContent = s.total_events;
+      document.getElementById("kpiReject").textContent = fmtPct(s.reject_rate);
+      document.getElementById("kpiRejectSub").textContent = `${s.rejected_events} routed to reject`;
+      document.getElementById("kpiConf").textContent = fmtPct(s.average_confidence);
+      document.getElementById("kpiCorr").textContent = s.correction_count;
+      document.getElementById("kpiMatch").textContent =
+        s.correction_match_rate !== null
+          ? `Model match: ${fmtPct(s.correction_match_rate)}`
+          : "Model match: N/A";
+
+      const binsGrid = document.getElementById("binsGrid");
+      binsGrid.innerHTML = s.bins.map(b => {
+        const pct = Math.min(100, Math.max(0, Number(b.fill_level_pct)));
+        const dist = b.distance_cm !== null ? `${Number(b.distance_cm).toFixed(1)} cm` : "no reading";
+        return `
+          <div class="card">
+            <div class="bin-header">
+              <strong>${b.name}</strong>
+              <span class="badge ${b.alert_level}">${b.alert_level}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct}%;background:${alertColor(b.alert_level)}"></div>
+            </div>
+            <div class="kpi-sub" style="margin-top:8px;">${pct.toFixed(1)}% full · distance: ${dist}</div>
+          </div>
+        `;
+      }).join("");
+
+      renderBars("binChart", s.events_by_bin, true);
+      renderBars("classChart", s.events_by_class, false);
+      populateFilters(Object.keys(s.events_by_bin), Object.keys(s.events_by_class));
+    }
+
+    async function loadEvents() {
+      const params = new URLSearchParams({ limit: "50", offset: "0" });
+      const b = document.getElementById("filterBin").value;
+      const c = document.getElementById("filterClass").value;
+      const r = document.getElementById("filterRejected").checked;
+      if (b) params.set("bin", b);
+      if (c) params.set("predicted_class", c);
+      if (r) params.set("rejected_only", "true");
+
+      const res = await fetch("/events?" + params.toString());
+      if (!res.ok) throw new Error("Failed to load /events");
+      const data = await res.json();
+      const body = document.getElementById("eventsBody");
+      const idSelect = document.getElementById("corrEventId");
+
+      if (!data.items.length) {
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">No events match current filters.</td></tr>`;
+        idSelect.innerHTML = "";
+        return;
+      }
+
+      body.innerHTML = data.items.map(ev => {
+        const dt = new Date(ev.timestamp).toISOString().replace("T", " ").slice(0, 19);
+        const corr = ev.corrected_class
+          ? `${ev.corrected_class} → ${ev.corrected_bin}`
+          : `<span style="color:var(--muted);">—</span>`;
+        return `
+          <tr>
+            <td class="num">#${ev.id}</td>
+            <td class="num">${dt}</td>
+            <td>${ev.predicted_class}</td>
+            <td class="num">${fmtPct(ev.confidence)}</td>
+            <td><span class="pill ${ev.assigned_bin}">${ev.assigned_bin}</span></td>
+            <td class="num">${ev.frames_averaged}</td>
+            <td>${corr}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const prevId = idSelect.value;
+      idSelect.innerHTML = data.items.map(ev => `<option value="${ev.id}">Event #${ev.id} (${ev.predicted_class})</option>`).join("");
+      if (prevId && [...idSelect.options].some(o => o.value === prevId)) idSelect.value = prevId;
+    }
+
+    async function refreshAll() {
+      try {
+        await Promise.all([loadStats(), loadEvents()]);
+      } catch (err) {
+        document.getElementById("statusText").textContent = "Error: " + err.message;
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", refreshAll);
+    document.getElementById("filterBin").addEventListener("change", loadEvents);
+    document.getElementById("filterClass").addEventListener("change", loadEvents);
+    document.getElementById("filterRejected").addEventListener("change", loadEvents);
+
+    document.getElementById("simBtn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const toast = document.getElementById("corrToast");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/simulate", { method: "POST" });
+        if (!res.ok) throw new Error("Simulation failed");
+        const ev = await res.json();
+        toast.className = "toast";
+        toast.textContent = `Simulated event #${ev.id}: ${ev.predicted_class} (${fmtPct(ev.confidence)}) → bin ${ev.assigned_bin}`;
+        await refreshAll();
+      } catch (err) {
+        toast.className = "toast err";
+        toast.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("corrForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const eventId = document.getElementById("corrEventId").value;
+      const correctedClass = document.getElementById("corrClass").value;
+      const note = document.getElementById("corrNote").value.trim();
+      const toast = document.getElementById("corrToast");
+      if (!eventId) return;
+      try {
+        const res = await fetch(`/events/${eventId}/correction`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(note ? { corrected_class: correctedClass, note } : { corrected_class: correctedClass }),
+        });
+        if (!res.ok) throw new Error("Correction failed");
+        const updated = await res.json();
+        toast.className = "toast";
+        toast.textContent = `Saved correction on #${updated.id}: ${updated.corrected_class} → ${updated.corrected_bin}`;
+        document.getElementById("corrNote").value = "";
+        await refreshAll();
+      } catch (err) {
+        toast.className = "toast err";
+        toast.textContent = err.message;
+      }
+    });
+
+    loadHealth().then(refreshAll);
+  </script>
+</body>
+</html>

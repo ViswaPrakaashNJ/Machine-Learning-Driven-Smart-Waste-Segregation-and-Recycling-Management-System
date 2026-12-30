@@ -1,0 +1,158 @@
+# Single source of truth for Smart Waste Segregation configuration.
+# Do NOT hardcode thresholds, class maps, GPIO pins, paths, or URLs in code.
+
+project:
+  name: "smart-waste-segregation"
+  device_id: "pi-sorter-01"
+  sanitary_waste_note: "Sanitary waste is not handled by the camera and must be disposed of separately."
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+
+# Ordered list of waste classes expected by the classifier and API.
+classes:
+  - organic
+  - paper
+  - cardboard
+  - plastic
+  - metal
+  - glass
+  - special_care
+  - other
+
+# Physical sorting bins.
+bins:
+  - wet
+  - dry
+  - special_care
+  - reject
+
+# Sole definition of class-to-bin mapping.
+class_to_bin:
+  organic: wet
+  paper: dry
+  cardboard: dry
+  plastic: dry
+  metal: dry
+  glass: dry
+  special_care: special_care
+  other: reject
+
+decision:
+  confidence_threshold: 0.70
+  reject_bin: reject
+  frames_per_item: 3
+
+paths:
+  raw_data_dir: "data/raw"
+  processed_data_dir: "data/processed"
+  models_dir: "models"
+  runs_dir: "runs/classify"
+  eval_output_dir: "runs/eval"
+  offline_queue_db: "data/edge_queue.db"
+  captures_dir: "data/captures"
+
+ml:
+  base_model: "yolo26n-cls.pt"
+  exported_model_path: "models/waste_cls_ncnn_model"
+  model_version: "yolo26n-cls-v0"
+  image_size: 224
+  epochs: 50
+  batch_size: 32
+  learning_rate: 0.001
+  patience: 10
+  seed: 42
+  device: "cpu"
+  split_ratios:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  dedup:
+    enable_perceptual_hash: true
+    max_hamming_distance: 4
+  allowed_extensions:
+    - ".jpg"
+    - ".jpeg"
+    - ".png"
+    - ".bmp"
+    - ".webp"
+  min_image_side_px: 32
+
+camera:
+  backend: "picamera2" # "picamera2" | "opencv" | "simulated"
+  device_index: 0
+  width: 640
+  height: 480
+  warmup_seconds: 0.5
+  frame_interval_seconds: 0.15
+  save_captures: false
+
+hardware:
+  # All GPIO numbers use BCM numbering.
+  presence_sensor:
+    pin: 17
+    active_high: false
+    poll_interval_seconds: 0.1
+    settle_seconds: 0.4
+  servos:
+    # Servos MUST use a separate 5 V power supply sharing common ground with the Pi.
+    chute_pin: 18
+    gate_pin: 19
+    min_pulse_width_s: 0.0005
+    max_pulse_width_s: 0.0025
+    home_angle: 90
+    gate_closed_angle: 0
+    gate_open_angle: 90
+    move_delay_seconds: 0.6
+    drop_delay_seconds: 0.8
+    bin_angles:
+      wet: 30
+      dry: 75
+      special_care: 120
+      reject: 160
+  # Each HC-SR04 ECHO pin MUST pass through a voltage divider (e.g. 1k/2k ohm) to protect the 3.3 V Pi GPIO.
+  ultrasonic_bins:
+    wet:
+      trigger_pin: 23
+      echo_pin: 24
+      bin_height_cm: 40.0
+      sensor_offset_cm: 5.0
+      warning_pct: 75.0
+      full_pct: 90.0
+    dry:
+      trigger_pin: 27
+      echo_pin: 22
+      bin_height_cm: 40.0
+      sensor_offset_cm: 5.0
+      warning_pct: 75.0
+      full_pct: 90.0
+    special_care:
+      trigger_pin: 5
+      echo_pin: 6
+      bin_height_cm: 40.0
+      sensor_offset_cm: 5.0
+      warning_pct: 75.0
+      full_pct: 90.0
+    reject:
+      trigger_pin: 13
+      echo_pin: 26
+      bin_height_cm: 40.0
+      sensor_offset_cm: 5.0
+      warning_pct: 75.0
+      full_pct: 90.0
+  ultrasonic_timeout_seconds: 0.04
+  ultrasonic_samples: 3
+
+api:
+  base_url: "http://127.0.0.1:8000"
+  timeout_seconds: 5.0
+  max_retries_per_flush: 20
+
+database:
+  url: "sqlite:///data/smart_waste.db"
+
+edge:
+  cooldown_seconds: 1.0
+  flush_interval_seconds: 10.0
+  sim_loop_delay_seconds: 0.2
